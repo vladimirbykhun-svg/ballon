@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Математичні Кульки</title>
+    <style>
+        :root {
+            --bg: #E0F7FA;
+            --primary: #FFD166;
+            --primary-shadow: #F4A261;
+            --secondary: #4ea8de;
+            --secondary-shadow: #0077b6;
+            --accent: #EF476F;
+            --accent-shadow: #c1121f;
+            --success: #06D6A0;
+            --success-shadow: #02a075;
+            --text: #073B4C;
+            --white: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Fredoka One', sans-serif;
+        }
+
+        body, html {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg);
+            color: var(--text);
+            position: fixed;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-color: var(--bg);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 2;
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Универсальные кнопки */
+        .btn {
+            background-color: var(--primary);
+            color: var(--text);
+            border: none;
+            border-radius: 20px;
+            padding: 15px 30px;
+            font-size: 22px;
+            font-weight: bold;
+            box-shadow: 0 8px 0 var(--primary-shadow);
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.1s, box-shadow 0.1s;
+            text-transform: uppercase;
+            z-index: 10;
+        }
+
+        .btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 var(--primary-shadow);
+        }
+
+        .btn-blue { background-color: var(--secondary); color: var(--white); box-shadow: 0 8px 0 var(--secondary-shadow); }
+        .btn-blue:active { box-shadow: 0 0 0 var(--secondary-shadow); }
+
+        .btn-green { background-color: var(--success); color: var(--white); box-shadow: 0 8px 0 var(--success-shadow); }
+        .btn-green:active { box-shadow: 0 0 0 var(--success-shadow); }
+
+        /* Кнопка "Назад" во время игры (по центру вверху) */
+        .btn-back-game {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--secondary);
+            color: var(--white);
+            border: none;
+            border-radius: 15px;
+            padding: 6px 16px;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 var(--secondary-shadow);
+            cursor: pointer;
+            z-index: 20;
+            text-transform: uppercase;
+            transition: transform 0.05s, box-shadow 0.05s;
+        }
+
+        .btn-back-game:active {
+            transform: translate(-50%, 4px);
+            box-shadow: 0 0 0 var(--secondary-shadow);
+        }
+
+        /* Главное меню */
+        .logo {
+            font-size: 40px;
+            font-weight: bold;
+            color: var(--accent);
+            text-shadow: 2px 2px 0 var(--white), -2px -2px 0 var(--white), 2px -2px 0 var(--white), -2px 2px 0 var(--white);
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.2;
+            z-index: 10;
+        }
+        
+        .balance {
+            font-size: 26px;
+            background: var(--white);
+            padding: 10px 25px;
+            border-radius: 30px;
+            border: 3px solid var(--primary);
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        /* Рюкзак */
+        .backpack {
+            width: 100%;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 3px dashed var(--secondary);
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 20px;
+            z-index: 10;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .backpack-title {
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            color: var(--secondary-shadow);
+        }
+
+        .backpack-items {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            min-height: 60px;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .backpack-item {
+            font-size: 35px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 4px 0 #bde0fe;
+            flex-shrink: 0;
+        }
+
+        .backpack-item:active {
+            transform: translateY(4px) scale(0.9);
+            box-shadow: 0 0 0 #bde0fe;
+        }
+
+        .empty-backpack {
+            font-size: 14px;
+            color: #888;
+            text-align: center;
+            width: 100%;
+        }
+
+        /* Декорации на фоне */
+        #decorations-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .decoration-item {
+            position: absolute;
+            font-size: 55px;
+            cursor: pointer;
+            pointer-events: auto;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));
+            animation: float 4s ease-in-out infinite alternate;
+        }
+
+        /* Настройки */
+        .settings-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--white);
+            padding: 20px;
+            border-radius: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            overflow-y: auto;
+            max-height: 65vh;
+        }
+
+        .setting-block { margin-bottom: 20px; }
+        .setting-title { font-size: 20px; margin-bottom: 10px; text-align: center; font-weight: bold; }
+
+        .toggle-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .toggle-btn {
+            background-color: #e9ecef;
+            border: 3px solid #dee2e6;
+            border-radius: 15px;
+            padding: 12px 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #6c757d;
+            flex-grow: 1;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background-color: var(--primary);
+            border-color: var(--primary-shadow);
+            color: var(--text);
+            transform: scale(1.05);
+        }
+
+        /* Игровой экран */
+        .game-header {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            font-size: 24px;
+            font-weight: bold;
+            position: absolute;
+            top: 0;
+            z-index: 10;
+        }
+
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            width: 100%;
+            margin-top: 60px;
+        }
+
+        .balloons-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            height: 200px;
+            position: relative;
+        }
+
+        .balloon-wrapper {
+            transform-origin: center bottom;
+            position: relative;
+            z-index: 2;
+        }
+
+        .balloon {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff8a80, var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: var(--white);
+            font-weight: bold;
+            box-shadow: 0 10px 15px rgba(239, 71, 111, 0.4);
+            animation: jiggle 0.4s infinite alternate;
+            position: relative;
+        }
+
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+        }
+
+        .operator {
+            font-size: 50px;
+            font-weight: bold;
+            color: var(--secondary-shadow);
+            z-index: 1;
+        }
+
+        .answer-box {
+            width: 140px;
+            height: 70px;
+            background-color: var(--white);
+            border: 4px dashed var(--secondary);
+            border-radius: 20px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            font-weight: bold;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+            padding: 0 10px;
+            margin-bottom: 20px;
+        }
+
+        .num-btn {
+            background-color: var(--white);
+            border: 3px solid #dee2e6;
+            border-radius: 15px;
+            height: 60px;
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 0 #dee2e6;
+        }
+
+        .num-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #dee2e6;
+        }
+
+        .start-btn { width: calc(100% - 40px); max-width: 380px; font-size: 32px; padding: 20px; margin-bottom: 20px; }
+
+        /* Магазин */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 500px;
+            overflow-y: auto;
+            max-height: 60vh;
+            padding: 10px;
+        }
+
+        .shop-item {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 3px solid transparent;
+        }
+
+        .shop-item.owned { border-color: var(--success); background: #f0fff4; }
+        .item-emoji { font-size: 45px; margin-bottom: 10px; }
+        .item-price { font-size: 16px; font-weight: bold; background: var(--primary); padding: 5px 10px; border-radius: 10px; margin-bottom: 5px; }
+        .buy-btn { background-color: var(--secondary); color: var(--white); border: none; border-radius: 10px; padding: 8px; font-size: 14px; font-weight: bold; width: 100%; }
+        .owned-text { color: var(--success-shadow); font-weight: bold; font-size: 16px; margin-top: 5px; }
+
+        /* Анимации */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(-5deg); }
+            100% { transform: translateY(-15px) rotate(5deg); }
+        }
+
+        @keyframes jiggle {
+            0% { transform: rotate(-6deg) translateX(-2px); }
+            100% { transform: rotate(6deg) translateX(2px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+        }
+        .shake { animation: shake 0.4s ease; border-color: var(--accent); }
+
+        @keyframes flyUp { to { transform: translateY(-400px) scale(0.5); opacity: 0; } }
+        .fly-up { animation: flyUp 0.6s forwards; }
+
+        @keyframes popAnim {
+            0% { transform: scale(2.2); opacity: 1; }
+            50% { transform: scale(2.5); opacity: 0.5; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .pop-anim { animation: popAnim 0.2s forwards; }
+
+        @media (max-width: 350px) {
+            .numpad { gap: 5px; }
+            .num-btn { height: 50px; font-size: 24px; }
+            .start-btn { font-size: 26px; padding: 15px; }
+            .balloon { width: 55px; height: 55px; font-size: 24px; }
+            .logo { font-size: 32px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+
+    <div id="menu-screen" class="screen active">
+        <div id="decorations-layer"></div>
+
+        <div class="logo">✨ Математичні ✨<br>🎈 Кульки</div>
+        <div class="balance">💰 Бали: <span id="menu-score">0</span></div>
+        
+        <div class="backpack" id="backpack">
+            <div class="backpack-title">🎒 Мій рюкзак <br><span style="font-size: 12px; font-weight: normal;">(натисни на іграшку, щоб прикрасити екран!)</span></div>
+            <div class="backpack-items" id="backpack-items"></div>
+        </div>
+
+        <button class="btn btn-green" onclick="showScreen('settings-screen'); playClick();">🎮 Грати</button>
+        <button class="btn btn-blue" onclick="openShop(); playClick();">🛒 Магазин</button>
+    </div>
+
+    <div id="settings-screen" class="screen">
+        <div class="logo" style="font-size: 32px;">⚙️ Налаштування</div>
+        <div class="settings-container">
+            <div class="setting-block">
+                <div class="setting-title">Режим</div>
+                <div class="toggle-group" id="mode-group">
+                    <div class="toggle-btn active" onclick="setOption('mode', '+', this)">Додавання (+)</div>
+                    <div class="toggle-btn" onclick="setOption('mode', '-', this)">Віднімання (-)</div>
+                </div>
+            </div>
+            <div class="setting-block">
+                <div class="setting-title">Складність</div>
+                <div class="toggle-group" id="max-group">
+                    <div class="toggle-btn active" onclick="setOption('max', 10, this)">До 10</div>
+                    <div class="toggle-btn" onclick="setOption('max', 20, this)">До 20</div>
+                    <div class="toggle-btn" onclick="setOption('max', 30, this)">До 30</div>
+                </div>
+            </div>
+            <div class="setting-block">
+                <div class="setting-title">Час на відповідь</div>
+                <div class="toggle-group" id="time-group">
+                    <div class="toggle-btn active" onclick="setOption('time', 20, this)">20 сек</div>
+                    <div class="toggle-btn" onclick="setOption('time', 15, this)">15 сек</div>
+                    <div class="toggle-btn" onclick="setOption('time', 10, this)">10 сек</div>
+                    <div class="toggle-btn" onclick="setOption('time', 5, this)">5 сек</div>
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-green" style="width: 80%; max-width: 300px;" onclick="startGame(); playClick();">🚀 Старт</button>
+        <button class="btn btn-blue" style="width: 80%; max-width: 300px;" onclick="showScreen('menu-screen'); playClick();">🔙 Назад</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <button class="btn-back-game" onclick="exitToMenu(); playClick();">🔙 Меню</button>
+
+        <div class="game-header">
+            <div class="hearts" id="hearts-display">❤️❤️❤️</div>
+            <div class="score">Бали: <span id="game-score">0</span></div>
+        </div>
+        
+        <div class="game-area">
+            <div class="balloons-container">
+                <div class="balloon-wrapper" id="b-wrap1"><div class="balloon" id="balloon1">5</div></div>
+                <div class="operator" id="operator">+</div>
+                <div class="balloon-wrapper" id="b-wrap2"><div class="balloon" id="balloon2">3</div></div>
+            </div>
+            <div class="answer-box" id="answer-box" onclick="clearAnswer(); playClick();"></div>
+        </div>
+
+        <div class="numpad">
+            <div class="num-btn" onclick="inputNum(1); playClick();">1</div>
+            <div class="num-btn" onclick="inputNum(2); playClick();">2</div>
+            <div class="num-btn" onclick="inputNum(3); playClick();">3</div>
+            <div class="num-btn" onclick="inputNum(4); playClick();">4</div>
+            <div class="num-btn" onclick="inputNum(5); playClick();">5</div>
+            <div class="num-btn" onclick="inputNum(6); playClick();">6</div>
+            <div class="num-btn" onclick="inputNum(7); playClick();">7</div>
+            <div class="num-btn" onclick="inputNum(8); playClick();">8</div>
+            <div class="num-btn" onclick="inputNum(9); playClick();">9</div>
+            <div class="num-btn" onclick="inputNum(0); playClick();">0</div>
+        </div>
+        <button class="btn btn-green start-btn" onclick="checkAnswer()">ПУСК</button>
+    </div>
+
+    <div id="game-over-screen" class="screen">
+        <div class="logo" style="font-size: 48px;">Гру<br>завершено!</div>
+        <div class="balance" style="font-size: 24px; text-align: center;">Зароблено балів:<br><span id="session-score" style="font-size: 40px; color: var(--success-shadow);">0</span></div>
+        <button class="btn btn-blue" onclick="showScreen('menu-screen'); updateMenuScore(); playClick();">🏠 В меню</button>
+    </div>
+
+    <div id="shop-screen" class="screen">
+        <div class="logo" style="font-size: 32px; margin-bottom: 15px;">🎁 Магазин</div>
+        <div class="balance" style="margin-bottom: 15px; padding: 5px 20px;">💰 Бали: <span id="shop-score">0</span></div>
+        
+        <div class="shop-grid" id="shop-grid"></div>
+
+        <button class="btn btn-blue" style="margin-top: 15px;" onclick="showScreen('menu-screen'); playClick();">🔙 Назад</button>
+    </div>
+
+</div>
+
+<script>
+    // --- АУДИО (Web Audio API) ---
+    let audioCtx;
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    document.body.addEventListener('touchstart', initAudio, { once: true });
+    document.body.addEventListener('click', initAudio, { once: true });
+
+    function playTone(freq, type, duration, vol=0.1) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playClick() { playTone(600, 'sine', 0.1, 0.05); }
+    function playChime() {
+        playTone(523.25, 'sine', 0.4, 0.1); 
+        setTimeout(() => playTone(659.25, 'sine', 0.4, 0.1), 100); 
+        setTimeout(() => playTone(783.99, 'sine', 0.6, 0.1), 200); 
+    }
+    function playPop() {
+        if (!audioCtx) return;
+        const bufferSize = audioCtx.sampleRate * 0.1;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 800;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+        noise.start();
+    }
+    function playBuy() {
+        playTone(440, 'triangle', 0.1, 0.1);
+        setTimeout(() => playTone(554.37, 'triangle', 0.1, 0.1), 100);
+        setTimeout(() => playTone(659.25, 'triangle', 0.3, 0.1), 200);
+    }
+    function playError() { playTone(150, 'square', 0.2, 0.1); }
+
+    // --- ДАННЫЕ И СОСТОЯНИЕ ИГРЫ ---
+    let totalScore = parseInt(localStorage.getItem('mathGameScore')) || 0;
+    let boughtItems = JSON.parse(localStorage.getItem('mathGameItems')) || [];
+    let activeDecorations = JSON.parse(localStorage.getItem('mathGameDecorations')) || [];
+    
+    let gameSettings = { mode: '+', max: 10, time: 20 };
+    let currentLives = 3;
+    let sessionScore = 0;
+    let correctAnswer = 0;
+    let currentInput = '';
+    let gameTimerId = null;
+    let isAnimating = false;
+
+    const shopItems = [
+        { id: 1, emoji: '🧸', price: 50 }, { id: 2, emoji: '🚗', price: 100 }, { id: 3, emoji: '🚀', price: 150 },
+        { id: 4, emoji: '🦄', price: 200 }, { id: 5, emoji: '🦖', price: 250 }, { id: 6, emoji: '⚽', price: 300 },
+        { id: 7, emoji: '🍭', price: 400 }, { id: 8, emoji: '🎮', price: 500 }, { id: 9, emoji: '🎸', price: 600 },
+        { id: 10, emoji: '🐶', price: 750 }, { id: 11, emoji: '👑', price: 850 }, { id: 12, emoji: '💎', price: 1000 }
+    ];
+
+    // --- НАВИГАЦИЯ И РЮКЗАК ---
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if (id === 'menu-screen') {
+            renderBackpack();
+            renderDecorations();
+        }
+    }
+
+    function exitToMenu() {
+        clearTimeout(gameTimerId);
+        isAnimating = false;
+        showScreen('menu-screen');
+        updateMenuScore();
+    }
+
+    function updateMenuScore() { document.getElementById('menu-score').innerText = totalScore; }
+    updateMenuScore();
+
+    function renderBackpack() {
+        const container = document.getElementById('backpack-items');
+        container.innerHTML = '';
+        if (boughtItems.length === 0) {
+            container.innerHTML = '<div class="empty-backpack">Поки що порожньо. Купуй подарунки в магазині!</div>';
+            return;
+        }
+        boughtItems.forEach(id => {
+            const item = shopItems.find(i => i.id === id);
+            if (item) {
+                const el = document.createElement('div');
+                el.className = 'backpack-item';
+                el.innerText = item.emoji;
+                el.onclick = () => addDecoration(item.emoji);
+                container.appendChild(el);
+            }
+        });
+    }
+
+    function addDecoration(emoji) {
+        playClick();
+        activeDecorations.push({
+            emoji: emoji,
+            x: Math.random() * 80 + 10, 
+            y: Math.random() * 70 + 15, // Немного опустил, чтобы не перекрывать верхние кнопки меню
+            rot: Math.random() * 40 - 20 
+        });
+        localStorage.setItem('mathGameDecorations', JSON.stringify(activeDecorations));
+        renderDecorations();
+    }
+
+    function renderDecorations() {
+        const layer = document.getElementById('decorations-layer');
+        layer.innerHTML = '';
+        activeDecorations.forEach((dec, index) => {
+            const el = document.createElement('div');
+            el.className = 'decoration-item';
+            el.innerText = dec.emoji;
+            el.style.left = `${dec.x}%`;
+            el.style.top = `${dec.y}%`;
+            el.style.transform = `rotate(${dec.rot}deg)`;
+            el.style.animationDelay = `${Math.random() * 2}s`; 
+            
+            el.onclick = () => {
+                playPop();
+                activeDecorations.splice(index, 1);
+                localStorage.setItem('mathGameDecorations', JSON.stringify(activeDecorations));
+                renderDecorations();
+            };
+            layer.appendChild(el);
+        });
+    }
+
+    renderBackpack();
+    renderDecorations();
+
+    // --- НАСТРОЙКИ ---
+    function setOption(type, value, element) {
+        playClick();
+        gameSettings[type] = value;
+        const group = element.parentElement;
+        group.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    // --- ИГРОВОЙ ПРОЦЕСС ---
+    function startGame() {
+        currentLives = 3;
+        sessionScore = 0;
+        updateUI();
+        showScreen('game-screen');
+        generateProblem();
+    }
+
+    function updateUI() {
+        document.getElementById('hearts-display').innerText = '❤️'.repeat(currentLives);
+        document.getElementById('game-score').innerText = sessionScore;
+        currentInput = '';
+        document.getElementById('answer-box').innerText = '';
+    }
+
+    function generateProblem() {
+        isAnimating = false;
+        clearTimeout(gameTimerId);
+        currentInput = '';
+        const answerBox = document.getElementById('answer-box');
+        answerBox.innerText = '';
+        answerBox.className = 'answer-box';
+
+        let num1, num2;
+        let valid = false;
+        let attempts = 0;
+
+        while (!valid && attempts < 100) {
+            attempts++;
+            if (gameSettings.mode === '+') {
+                num1 = Math.floor(Math.random() * (gameSettings.max + 1));
+                num2 = Math.floor(Math.random() * (gameSettings.max + 1));
+                if (num1 > 1 && num2 > 1 && (num1 + num2) <= gameSettings.max) {
+                    correctAnswer = num1 + num2;
+                    valid = true;
+                }
+            } else {
+                num1 = Math.floor(Math.random() * (gameSettings.max + 1));
+                num2 = Math.floor(Math.random() * (gameSettings.max + 1));
+                if (num1 <= gameSettings.max && num2 > 1 && (num1 - num2) > 1 && num1 > num2) {
+                    correctAnswer = num1 - num2;
+                    valid = true;
+                }
+            }
+        }
+        
+        if (!valid) { num1 = 2; num2 = 2; correctAnswer = gameSettings.mode === '+' ? 4 : 0; }
+
+        const b1 = document.getElementById('balloon1');
+        const b2 = document.getElementById('balloon2');
+        const w1 = document.getElementById('b-wrap1');
+        const w2 = document.getElementById('b-wrap2');
+        
+        b1.innerText = num1;
+        b2.innerText = num2;
+        document.getElementById('operator').innerText = gameSettings.mode;
+
+        w1.className = 'balloon-wrapper';
+        w2.className = 'balloon-wrapper';
+        w1.style.transition = 'none';
+        w2.style.transition = 'none';
+        w1.style.transform = 'scale(1)';
+        w2.style.transform = 'scale(1)';
+
+        void w1.offsetWidth; 
+
+        setTimeout(() => {
+            w1.style.transition = `transform ${gameSettings.time}s linear`;
+            w2.style.transition = `transform ${gameSettings.time}s linear`;
+            w1.style.transform = 'scale(2.2)';
+            w2.style.transform = 'scale(2.2)';
+        }, 50);
+
+        gameTimerId = setTimeout(handleTimeout, gameSettings.time * 1000);
+    }
+
+    function inputNum(n) {
+        if (isAnimating) return;
+        if (currentInput.length < 2) {
+            currentInput += n.toString();
+            document.getElementById('answer-box').innerText = currentInput;
+        }
+    }
+
+    function clearAnswer() {
+        if (isAnimating) return;
+        currentInput = '';
+        document.getElementById('answer-box').innerText = '';
+    }
+
+    function checkAnswer() {
+        if (isAnimating || currentInput === '') return;
+        
+        const ans = parseInt(currentInput);
+        const answerBox = document.getElementById('answer-box');
+
+        if (ans === correctAnswer) {
+            isAnimating = true;
+            clearTimeout(gameTimerId);
+            playChime();
+            
+            sessionScore += 10;
+            totalScore += 10;
+            localStorage.setItem('mathGameScore', totalScore);
+            document.getElementById('game-score').innerText = sessionScore;
+
+            const w1 = document.getElementById('b-wrap1');
+            const w2 = document.getElementById('b-wrap2');
+            w1.style.transition = 'none'; 
+            w2.style.transition = 'none';
+            
+            w1.classList.add('fly-up');
+            w2.classList.add('fly-up');
+
+            setTimeout(generateProblem, 800);
+        } else {
+            playError();
+            answerBox.classList.remove('shake');
+            void answerBox.offsetWidth; 
+            answerBox.classList.add('shake');
+            
+            setTimeout(() => {
+                currentInput = '';
+                answerBox.innerText = '';
+                answerBox.classList.remove('shake');
+            }, 400);
+        }
+    }
+
+    function handleTimeout() {
+        if (isAnimating) return;
+        isAnimating = true;
+        playPop();
+        
+        const w1 = document.getElementById('b-wrap1');
+        const w2 = document.getElementById('b-wrap2');
+        w1.style.transition = 'none';
+        w2.style.transition = 'none';
+        w1.classList.add('pop-anim');
+        w2.classList.add('pop-anim');
+
+        currentLives--;
+        document.getElementById('hearts-display').innerText = '❤️'.repeat(currentLives > 0 ? currentLives : 0);
+
+        setTimeout(() => {
+            if (currentLives > 0) {
+                generateProblem();
+            } else {
+                endGame();
+            }
+        }, 500);
+    }
+
+    function endGame() {
+        document.getElementById('session-score').innerText = sessionScore;
+        showScreen('game-over-screen');
+    }
+
+    // --- МАГАЗИН ---
+    function openShop() {
+        document.getElementById('shop-score').innerText = totalScore;
+        renderShop();
+        showScreen('shop-screen');
+    }
+
+    function renderShop() {
+        const grid = document.getElementById('shop-grid');
+        grid.innerHTML = '';
+        
+        shopItems.forEach(item => {
+            const isOwned = boughtItems.includes(item.id);
+            const el = document.createElement('div');
+            el.className = `shop-item ${isOwned ? 'owned' : ''}`;
+            
+            let actionHtml = '';
+            if (isOwned) {
+                actionHtml = `<div class="owned-text">Твоє!</div>`;
+            } else {
+                actionHtml = `<button class="buy-btn" onclick="buyItem(${item.id}, ${item.price})">Купити</button>`;
+            }
+
+            el.innerHTML = `
+                <div class="item-emoji">${item.emoji}</div>
+                <div class="item-price">${item.price} ⭐</div>
+                ${actionHtml}
+            `;
+            grid.appendChild(el);
+        });
+    }
+
+    function buyItem(id, price) {
+        if (totalScore >= price) {
+            totalScore -= price;
+            boughtItems.push(id);
+            
+            localStorage.setItem('mathGameScore', totalScore);
+            localStorage.setItem('mathGameItems', JSON.stringify(boughtItems));
+            
+            playBuy();
+            document.getElementById('shop-score').innerText = totalScore;
+            renderShop();
+            updateMenuScore();
+        } else {
+            playError();
+            const scoreEl = document.getElementById('shop-score').parentElement;
+            scoreEl.style.animation = 'shake 0.4s ease';
+            setTimeout(() => scoreEl.style.animation = '', 400);
+        }
+    }
+
+</script>
+</body>
+</html>
